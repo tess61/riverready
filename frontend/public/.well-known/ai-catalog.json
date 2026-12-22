@@ -2,7 +2,7 @@
   "specVersion": "1.0",
   "entries": [
     {
-      "identifier": "urn:air:riverready.example:app:riverready",
+      "identifier": "urn:air:w24025571.nuwebspace.co.uk:app:riverready",
       "displayName": "RiverReady",
       "type": "text/html",
       "description": "Educational flood preparedness web app: saved locations linked to Environment Agency stations, latest readings and checklists. Not an official warning service.",
@@ -11,9 +11,7 @@
         "preparedness",
         "education"
       ],
-      "data": {
-        "note": "Placeholder publisher domain; replace with the deployed domain in Phase 6b."
-      },
+      "url": "https://w24025571.nuwebspace.co.uk/riverready/",
       "representativeQueries": [
         "Where can I see the latest river level near my home?",
         "How do I keep a flood preparedness checklist for my address?"

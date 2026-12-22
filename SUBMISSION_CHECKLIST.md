@@ -42,7 +42,7 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 - [x] Confirm outbound cURL to EA works on nuwebspace (checked with PHP cURL directly: HTTP 200; `tools/nuwebspace-check.php` was never uploaded)
 - [x] Create `frontend/.env.production`, set `VITE_BASE` / `VITE_API_BASE`, rebuild
 - [x] Set `RewriteBase` in frontend `.htaccess`; test deep-link refresh and that `/api` is not rewritten
-- [ ] Replace placeholder publisher in `.well-known/ard.json` and `ai-catalog.json`
+- [x] Replace placeholder publisher in `.well-known/ard.json` and `ai-catalog.json`
 - [x] Create real `backend/config/config.php` on the server (never in a zip or screenshot; returns 403 on the web)
 - [ ] Phone install on HTTPS; Lighthouse re-run in a clean profile
 - [ ] Open the deployed URL from a different machine and a phone; exercise every CRUD path

@@ -32,6 +32,7 @@ Requirements: PHP 8.1+ with `pdo_mysql` and `curl`, MariaDB/MySQL, Node 20+ for 
    - **Redeploy** (keeps the server's `config.php` and data; do not re-import the schema):
      `mv /var/www/html/riverready /var/www/html/riverready.old && mv ~/riverready /var/www/html/ && cp /var/www/html/riverready.old/config/config.php /var/www/html/riverready/config/ && rm -rf /var/www/html/riverready.old ~/riverready-schema.sql`
    - **Check:** `/riverready/api/health` returns `"database":"ok"`; `/riverready/config/config.php` returns 403.
+   - Step-by-step version with troubleshooting: `SETUP_GUIDE.md`, Part 14 (repo root).
 7. **Installing as a PWA:** open the deployed URL over HTTPS in Chrome (desktop: install icon in the address bar; Android: menu -> "Install app" / "Add to Home screen"; iPhone Safari: Share -> "Add to Home Screen"). PENDING (manual): phone install still to be confirmed.
 
 Failure simulation (used in the tests below): the env vars `RIVERREADY_EA_BASE_URL`, `RIVERREADY_EA_TIMEOUT` and `RIVERREADY_EA_CONNECT_TIMEOUT` override the EA config for one server process.

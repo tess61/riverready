@@ -4,6 +4,8 @@
 
 RiverReady lets a person save locations linked to Environment Agency monitoring stations, see the latest river readings, and keep a preparedness checklist per location. It has no user accounts.
 
+Live app: https://w24025571.nuwebspace.co.uk/riverready/
+
 ## Data sources
 
 - [Environment Agency Flood Monitoring API](https://environment.data.gov.uk/flood-monitoring/doc/reference): station and reading data used for live values.

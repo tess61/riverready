@@ -7,6 +7,8 @@ Set aside about **45–60 minutes** the first time. Most of that is downloading 
 > **What is RiverReady?** It's a student project, a small web app where you can search UK river monitoring stations, save locations and keep a flood-preparedness checklist for each one. It shows live river levels from the Environment Agency.
 > **It is educational only. It is not an official flood warning service and not safety advice.**
 
+> **Just want to try it?** The app is already online at **https://w24025571.nuwebspace.co.uk/riverready/**. You only need this guide to run it on your own computer, or (Part 14) to update the online version.
+
 ---
 
 ## Contents
@@ -24,6 +26,7 @@ Set aside about **45–60 minutes** the first time. Most of that is downloading 
 11. [Test everything (checklist)](#part-11-test-everything-checklist)
 12. [Troubleshooting](#part-12-troubleshooting)
 13. [Glossary](#part-13-glossary)
+14. [Deploy to the university server (nuwebspace)](#part-14-deploy-to-the-university-server-nuwebspace) (project author only)
 
 ---
 
@@ -610,6 +613,138 @@ Still stuck? Copy the **exact error message** from the terminal and send it to t
 | **Production build** | An optimised, final version of the website (`npm run build`) |
 | **PWA** | Progressive Web App: a website you can install like an app |
 | **Environment Agency (EA)** | The UK government body whose public river-level data the app displays |
+
+---
+
+## Part 14: Deploy to the university server (nuwebspace)
+
+**Project author only.** This puts your latest code on the live website, **https://w24025571.nuwebspace.co.uk/riverready/**. You need your nuwebspace login. Do this on the **Linux (Fedora) computer** that has the project and has already done Parts 3–7.
+
+> **Never paste a password into a chat, a file in the project, or a screenshot.** Type passwords only when a terminal asks for them.
+
+### How the server is set up (read once)
+
+| Thing | Value |
+|---|---|
+| Website folder on the server | `/var/www/html/riverready/` |
+| Website address | `https://w24025571.nuwebspace.co.uk/riverready/` |
+| API address | `https://w24025571.nuwebspace.co.uk/riverready/api/` |
+| Database host | `nuwebspace_db` (**not** `localhost`) |
+| Database name and user | `w24025571` (shared with your other modules' tables) |
+| Database password | Only in `/var/www/html/riverready/config/config.php` on the server |
+
+Inside the website folder:
+
+```
+riverready/            the website (built React app)
+riverready/api/        the PHP API (index.php)
+riverready/src/        PHP code      (blocked from the web: shows 403)
+riverready/config/     config.php    (blocked from the web: shows 403)
+```
+
+**Why uploading is unusual:** the server's login gateway asks for your password **twice** and only allows a normal typed-in login. Normal upload tools are refused: `scp`, `scp -O`, FileZilla/SFTP ("Requesting SFTP subsystem … Could not connect") and VS Code Remote-SSH all fail. Don't use `sudo` either: it doesn't help. Instead, the project has its own upload script, `deploy/upload_via_ssh.py`. It logs in like a normal SSH session (you type both passwords), then sends the package as text and checks it arrived exactly right with a checksum.
+
+### Step 1: Make sure the production settings exist (first time only)
+
+The file `frontend/.env.production` must contain:
+
+```
+VITE_BASE=/riverready/
+VITE_API_BASE=/riverready/api
+```
+
+If it's missing, copy `frontend/.env.production.example` to `frontend/.env.production` and set those two lines. The `RewriteBase /riverready/` line in `frontend/public/.htaccess` must match `VITE_BASE`.
+
+### Step 2: Build the package (on your computer)
+
+In a terminal in the project folder:
+
+```
+deploy/package.sh
+```
+
+It builds the website and creates **`deploy/out/riverready-deploy.tgz`**. The package never contains `config.php`, so it can't overwrite the password on the server.
+
+### Step 3: Upload it (on your computer)
+
+Still in the project folder, **not** logged in to the server:
+
+```
+python3 deploy/upload_via_ssh.py deploy/out/riverready-deploy.tgz
+```
+
+1. Type your nuwebspace password at **both** prompts.
+2. Once you are logged in, **don't type anything**. The upload starts by itself and counts up to about 3,200 lines.
+3. It must end with **`Checksum OK. Upload finished.`** If it says **MISMATCH**, the broken upload is deleted automatically: just run the command again.
+
+The files are now in your **home folder** on the server (`~/riverready` and `~/riverready-schema.sql`), not yet on the website.
+
+### Step 4: Put it live (on the server)
+
+Log in: `ssh w24025571@nuwebspace.co.uk` (password twice).
+
+**4a. Updating the site (the usual case).** This swaps in the new version but keeps the server's `config.php` and all saved data:
+
+```
+mv /var/www/html/riverready /var/www/html/riverready.old && mv ~/riverready /var/www/html/ && cp /var/www/html/riverready.old/config/config.php /var/www/html/riverready/config/ && rm -rf /var/www/html/riverready.old ~/riverready-schema.sql
+```
+
+**Do not import the schema when updating.** It deletes and recreates the `locations` and `actions` tables, so all saved data would be lost.
+
+**4b. First install only** (the site doesn't exist yet, or you deliberately want a fresh start):
+
+1. Move the site into place:
+   ```
+   test -e /var/www/html/riverready && echo "STOP: riverready already exists" || mv ~/riverready /var/www/html/
+   ```
+2. Create `config.php` from the sample and set the database details:
+   ```
+   cd /var/www/html/riverready/config && cp config.sample.php config.php && sed -i -e "s/'localhost'/'nuwebspace_db'/" -e "s/'name' => 'riverready'/'name' => 'w24025571'/" -e "s/'user' => 'riverready'/'user' => 'w24025571'/" config.php && cd ~
+   ```
+3. Put in the database password. It's asked for without being shown, and is never saved in your command history:
+   ```
+   read -rs -p "DB password: " RRPASS; echo; RRPASS="$RRPASS" php -r '$f="/var/www/html/riverready/config/config.php"; file_put_contents($f, str_replace("\x27CHANGE_ME\x27", var_export(getenv("RRPASS"), true), file_get_contents($f)));'; unset RRPASS; grep -c CHANGE_ME /var/www/html/riverready/config/config.php
+   ```
+   It must print **`0`**.
+4. Check that no table called `actions` or `locations` already belongs to another project (the database is shared):
+   ```
+   mysql -h nuwebspace_db -u w24025571 -p w24025571 -e "SHOW TABLES;"
+   ```
+5. Create the tables and demo data:
+   ```
+   mysql -h nuwebspace_db -u w24025571 -p w24025571 < ~/riverready-schema.sql && rm ~/riverready-schema.sql && echo "schema imported"
+   ```
+
+### Step 5: Check it works (in a browser)
+
+| Open | You should see |
+|---|---|
+| `https://w24025571.nuwebspace.co.uk/riverready/api/health` | `{"status":"ok","database":"ok",…}` |
+| `https://w24025571.nuwebspace.co.uk/riverready/` | The RiverReady app with your saved locations |
+| Open a location, then press **refresh** | The same page again (not "Not Found") |
+| `https://w24025571.nuwebspace.co.uk/riverready/config/config.php` | **403 Forbidden** (never the password!) |
+
+If you see an old version of the app, hard refresh with **Ctrl + Shift + R**. For an installed app, close it and open it again.
+
+### Step 6: Install on a phone
+
+Because the live site is **https**, no Chrome flag is needed (unlike Part 10):
+
+- **Android (Chrome):** open the address → **⋮ menu** → **"Install app"** (or **"Add to Home screen"**).
+- **iPhone (Safari):** open the address → **Share** → **"Add to Home Screen"**.
+
+### Deployment troubleshooting
+
+| Problem | Likely cause | Fix |
+|---|---|---|
+| `scp: Connection closed`, or FileZilla "Could not connect to server" after "Authentication successful" | The gateway blocks file-transfer tools | Use `deploy/upload_via_ssh.py` (Step 3) |
+| `Permission denied (publickey,password)` with `scp -O` or `sudo scp` | The gateway's second login gets no terminal to ask for the password | Same: use the upload script |
+| `ERROR 2002 Can't connect to local MySQL server through socket` | `-h nuwebspace_db` was left out | Always use `mysql -h nuwebspace_db -u w24025571 -p w24025571` |
+| `mv: cannot stat '/home/tes/riverready'` | A server command was run in your **computer's** terminal | Log in with `ssh` first, then run it |
+| SSH logs you out while a password prompt is waiting | The server closes idle connections | Log in again and type the password straight away |
+| `/api/health` shows an error or `"database"` is not `ok` | Wrong details in the server's `config.php` | Redo Step 4b, items 2–3 (password must print `0`) |
+| Upload script says **MISMATCH** | Data was damaged on the way | Run Step 3 again; the bad file is deleted automatically |
+| Page refresh gives **Not Found** | `RewriteBase` and `VITE_BASE` don't match | Make them both `/riverready/`, then repeat Steps 2–4 |
 
 ---
 
