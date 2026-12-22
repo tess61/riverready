@@ -3,7 +3,7 @@
 ## 1. Overview
 RiverReady lets a user search Environment Agency (EA) monitoring stations, save locations linked to a station, see the latest EA reading and a 24h trend for each, and keep a preparedness checklist per location. The PHP REST API stores locations and actions in its own MySQL/MariaDB tables; EA data is fetched live (never copied into the database) and cached for 5 minutes.
 
-- Deployed URL: **TBD, fill in after deployment**
+- Deployed URL: **https://w24025571.nuwebspace.co.uk/riverready/**
 - Stack: PHP 8.1+ (plain PHP, PDO, cURL) backend; React 18 + Vite + plain CSS installable PWA frontend.
 - **Disclaimer:** educational project. Not an official flood warning service and not safety advice. Check the Environment Agency for official information.
 - No user authentication (not required by the brief).
@@ -19,8 +19,20 @@ Requirements: PHP 8.1+ with `pdo_mysql` and `curl`, MariaDB/MySQL, Node 20+ for 
    `php -S localhost:8000 -t backend/public backend/public/index.php`
    Check: `curl localhost:8000/api/health` returns `{"status":"ok",...}`.
 4. **Run the frontend locally:** `cd frontend && npm install && npm run dev` (Vite proxies `/api` to `localhost:8000`).
-5. **Production build:** copy `frontend/.env.production.example` to `.env.production`, set `VITE_BASE` and `VITE_API_BASE`, then `npm run build` and upload `dist/`.
-6. **Deployment to nuwebspace and installing as a PWA:** PENDING (manual). To be filled in after deployment.
+5. **Production build:** copy `frontend/.env.production.example` to `.env.production` and set `VITE_BASE=/riverready/` and `VITE_API_BASE=/riverready/api` (the `RewriteBase` in `frontend/public/.htaccess` must match `VITE_BASE`). `deploy/package.sh` (in the repo, not in the backend zip) builds the frontend and packs everything into `deploy/out/riverready-deploy.tgz`.
+6. **Deployment to nuwebspace** (PHP 8.1, Apache, `.htaccess` honoured; web root `/var/www/html`). Everything is served from one folder, so frontend and API share one origin (no CORS):
+   ```
+   /var/www/html/riverready/          frontend build (+ .htaccess: unknown paths -> index.html, /api excluded)
+   /var/www/html/riverready/api/      backend/public (index.php + .htaccess -> front controller)
+   /var/www/html/riverready/src/      backend/src     (.htaccess: Require all denied)
+   /var/www/html/riverready/config/   config.php      (.htaccess: Require all denied)
+   ```
+   - **Upload:** the nuwebspace SSH gateway allows interactive logins only. scp, `scp -O` and SFTP/FileZilla fail ("Requesting SFTP subsystem" -> could not connect). `deploy/upload_via_ssh.py` opens a normal SSH session where you type the passwords yourself. It then sends the package as base64 text into `base64 -d`, checks the SHA-256 on both ends and unpacks it into `~`.
+   - **First install** (on the server): `mv ~/riverready /var/www/html/`; copy `config/config.sample.php` to `config/config.php` and set DB host `nuwebspace_db` (not localhost), name and user `w24025571`, and the password; then `mysql -h nuwebspace_db -u w24025571 -p w24025571 < ~/riverready-schema.sql`. The database is shared with other modules; the schema only drops/creates `locations` and `actions` (checked with `SHOW TABLES` first: no clash).
+   - **Redeploy** (keeps the server's `config.php` and data; do not re-import the schema):
+     `mv /var/www/html/riverready /var/www/html/riverready.old && mv ~/riverready /var/www/html/ && cp /var/www/html/riverready.old/config/config.php /var/www/html/riverready/config/ && rm -rf /var/www/html/riverready.old ~/riverready-schema.sql`
+   - **Check:** `/riverready/api/health` returns `"database":"ok"`; `/riverready/config/config.php` returns 403.
+7. **Installing as a PWA:** open the deployed URL over HTTPS in Chrome (desktop: install icon in the address bar; Android: menu -> "Install app" / "Add to Home screen"; iPhone Safari: Share -> "Add to Home Screen"). PENDING (manual): phone install still to be confirmed.
 
 Failure simulation (used in the tests below): the env vars `RIVERREADY_EA_BASE_URL`, `RIVERREADY_EA_TIMEOUT` and `RIVERREADY_EA_CONNECT_TIMEOUT` override the EA config for one server process.
 
@@ -157,7 +169,13 @@ Tests marked "this session" were run with curl against the local PHP server and 
 | Overview with EA timeout | GET /api/locations/2/overview on that server | 200, `external.status` timeout | 200, `"status":"timeout"`, actions present | None |
 | Locations list with EA down | GET /api/locations on the bad-host server | 200 (no EA dependency) | 200 | None |
 | `curl_close` crash | Early Phase 3 run | EA calls work | DEVLOG Phase 3: every EA call returned 500 because `curl_close()` is deprecated in PHP 8.5 and the error handler turns warnings into exceptions | Removed `curl_close` |
-| nuwebspace outbound cURL to EA | Upload and run `tools/nuwebspace-check.php` | EA reachable | PENDING (manual) | |
+| nuwebspace outbound cURL to EA | On the server: PHP cURL GET `/id/stations?_limit=1` (2026-12-22) | EA reachable | HTTP 200 in 0.07s | None (the server has no `curl` command; PHP's cURL extension was used, as the app does) |
+| nuwebspace `.htaccess` support | Test folder with a RewriteRule, opened in a browser | Rewrite applied | "htaccess works" shown although `apache2.conf` says `AllowOverride None` | None (tested instead of assuming from the config) |
+| nuwebspace upload | scp, `scp -O`, FileZilla SFTP | Files uploaded | All failed: the gateway accepts the password, then closes non-interactive sessions | Wrote `deploy/upload_via_ssh.py` (base64 over an interactive session, SHA-256 checked); checksums matched on first run |
+| Deployed API (curl, 2026-12-22) | GET /riverready/api/health, /locations, /locations/1/overview, /stations?search=colwick, /api/nope | 200 / 200 / 200 + EA data / 200 / 404 | `database: ok`; demo locations; `external.status: ok`; `source: live`; JSON 404 | None |
+| Deployed CRUD + validation | POST location, PUT it, POST action, POST `{"name":""}`, DELETE, GET again | 201, 200, 201, 422, 204, 404 | 201, 200, 201, 422 with field errors, 204, 404 | None |
+| Deployed routing | GET /riverready/locations/1 (page refresh); robots.txt, llms.txt, .well-known/ard.json | App HTML; real files | 200 app HTML; real files with text/json types | None |
+| Deployed secrets protection | GET /riverready/config/config.php, /riverready/src/, /riverready/api/.htaccess | Not readable | 403 on all three | None |
 
 ## 5. Known limitations
 - No authentication: anyone with the URL can see and change all saved locations (the brief says not to build auth).
@@ -170,5 +188,6 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - PUT merges fields instead of strictly replacing the record; an empty `{}` body is a valid no-op.
 - Offline: only the app shell loads; saved data and readings are not cached (API responses are deliberately network-only).
 - `schema.sql` drops tables on import (demo convenience).
-- Tested on PHP 8.5 locally; the nuwebspace PHP version is unconfirmed (code avoids 8.2+ only features).
-- Some test rows above are still PENDING (manual): UI, phone and nuwebspace checks, cascade delete.
+- Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
+- Some test rows above are still PENDING (manual): UI walkthroughs, phone layout and PWA install on a phone, cascade delete.
+- Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.

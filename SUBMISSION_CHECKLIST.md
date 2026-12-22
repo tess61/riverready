@@ -7,7 +7,7 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 - [x] MySQL/MariaDB with own tables (`database/schema.sql`), not a copy of EA data
 - [x] Frontend is JavaScript + React + Vite, plain CSS
 - [x] Installable PWA configured via Vite (manifest, service worker, icons; desktop install checked in Chrome)
-- [ ] Deployed to nuwebspace, frontend + backend at one submitted URL
+- [x] Deployed to nuwebspace, frontend + backend at one submitted URL (https://w24025571.nuwebspace.co.uk/riverready/, 2026-12-22)
 - [x] Uses the EA Flood Monitoring API to support features (search, latest reading, trend, status chip)
 - [x] No user authentication built
 - [x] Visible disclaimer (always-visible footer)
@@ -39,16 +39,16 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 - [ ] DEVLOG Phase 7 entry added (student to review)
 
 ## Deployment-time items (see TODO-6b.md)
-- [ ] Confirm outbound cURL to EA works on nuwebspace (run `tools/nuwebspace-check.php`, then delete it)
-- [ ] Create `frontend/.env.production`, set `VITE_BASE` / `VITE_API_BASE`, rebuild
-- [ ] Set `RewriteBase` in frontend `.htaccess`; test deep-link refresh and that `/api` is not rewritten
+- [x] Confirm outbound cURL to EA works on nuwebspace (checked with PHP cURL directly: HTTP 200; `tools/nuwebspace-check.php` was never uploaded)
+- [x] Create `frontend/.env.production`, set `VITE_BASE` / `VITE_API_BASE`, rebuild
+- [x] Set `RewriteBase` in frontend `.htaccess`; test deep-link refresh and that `/api` is not rewritten
 - [ ] Replace placeholder publisher in `.well-known/ard.json` and `ai-catalog.json`
-- [ ] Create real `backend/config/config.php` on the server (never in a zip or screenshot)
+- [x] Create real `backend/config/config.php` on the server (never in a zip or screenshot; returns 403 on the web)
 - [ ] Phone install on HTTPS; Lighthouse re-run in a clean profile
 - [ ] Open the deployed URL from a different machine and a phone; exercise every CRUD path
 
 ## Submission package
-- [ ] Deployed URL
+- [ ] Deployed URL (https://w24025571.nuwebspace.co.uk/riverready/) on the coversheet
 - [ ] Backend zip: all PHP, `.sql` schema, top-level `README.md`, `config.sample.php` only (no `config.php`, no `cache/`)
 - [ ] Frontend zip: source only, no `node_modules` and no `dist` unless wanted
 - [ ] Coversheet with AI declaration (see AI help list below)

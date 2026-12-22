@@ -20,3 +20,6 @@ backend/cache/
 
 # Local reference copy of the liquid-glass library (vendored into frontend/src/lib)
 liquid-glass/
+
+# Deployment packages (built by deploy/package.sh)
+deploy/out/
