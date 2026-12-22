@@ -30,7 +30,7 @@ All requests and responses are JSON. Errors: `{"error":{"code","message","fields
 | Method | Endpoint | Purpose | Request data | Responses |
 |---|---|---|---|---|
 | GET | /api/health | DB health check | none | 200, 503 |
-| GET | /api/stations | Search EA stations (normalised) | query `search` (required, max 60), `limit` (1-20, default 20) | 200 `{items, fetchedAt}` (items may be empty), 400, 502, 504 |
+| GET | /api/stations | Search EA stations (normalised) | query `search` (required, max 60), `limit` (1-20, default 20) | 200 `{items, fetchedAt, source}` (items may be empty; `source` is `live`, or `cache` when EA did not respond and the saved station list was searched), 400, 502, 504 (only when no saved list exists) |
 | GET | /api/stations/{ref} | Station details + latest readings | path `ref` (`A-Za-z0-9_-`, max 50) | 200 `{station, status}`, 400, 404, 502, 504 |
 | GET | /api/measures/{id}/readings | Recent readings for one measure (trend) | query `hours` (1-48, default 24) | 200 `{items, fetchedAt}` (oldest first, may be empty), 400, 502, 504 |
 | GET | /api/locations | List saved locations | none | 200 |
@@ -47,7 +47,8 @@ All requests and responses are JSON. Errors: `{"error":{"code","message","fields
 Wrong method on a known path returns 405 with an `Allow` header; unknown path returns JSON 404. Body over 64 KB returns 413 (from DEVLOG Phase 2, not re-run).
 
 **EA endpoints used** (base `https://environment.data.gov.uk/flood-monitoring`, no key):
-- `/id/stations?search={term}&_limit={n}` station search
+- `/id/stations?search={term}&_limit={n}` live station search (tried first)
+- `/id/stations?_limit=10000` full station list, downloaded at most once a day and searched on the server only when live search times out or fails (EA's `?search=` took 4-30s per query in testing; the full list ~1.5s)
 - `/id/stations/{ref}` station details, with the embedded latest reading and typical range
 - `/id/measures/{id}/readings?since={now-hours}&_sorted&_limit=100` trend data
 
@@ -144,9 +145,15 @@ Tests marked "this session" were run with curl against the local PHP server and 
 ### 4.6 EA unavailable / timeout (this session, simulated)
 | What tested | Input/action | Expected | Actual | Fix made |
 |---|---|---|---|---|
-| EA unreachable | Server with `RIVERREADY_EA_BASE_URL=https://nonexistent.invalid`: GET /api/stations?search=Colwick, /api/stations/4009, /api/measures/x/readings | 502 EA_UNAVAILABLE | 502 on all three, generic message | None |
+| EA unreachable | Server with `RIVERREADY_EA_BASE_URL=https://nonexistent.invalid`: GET /api/stations?search=Colwick, /api/stations/4009, /api/measures/x/readings | 502 EA_UNAVAILABLE | 502 on all three, generic message | None (search now returns 502 only when no saved station list exists; with one it returns 200 `source: cache`, see below) |
 | Overview with EA unreachable | GET /api/locations/2/overview on that server | 200, stored data + `external.status` unavailable | 200, `"status":"unavailable"`, `data: null`, actions present | None |
 | EA timeout | Server with 1s timeouts and unroutable host `10.255.255.1`: GET /api/stations?search=Colwick | 504 EA_TIMEOUT | 504 | None |
+| Search with slow EA | GET /api/stations?search=york, colwick (normal 6s timeout, local dev, 2026-12-22) | Results, not an error | Before: EA `?search=` took 4-30s, so the API often returned 504 "took too long". After: 200 after ~6s with `source: cache` | Live search first, then fall back to the saved station list |
+| Search, EA answers | GET /api/stations?search=zzqqx | 200 `source: live` | 200 `source: live`, `items: []` in 5.3s | None |
+| Search, EA timeout with saved list | Server with `RIVERREADY_EA_TIMEOUT=1`: search=leeds, dickley | 200 `source: cache` | 200 `source: cache` in ~1.0s, correct stations | None |
+| Search, EA down with saved list | Server with bad base URL: search=colwick | 200 `source: cache` | 200 `source: cache`, station Colwick | None |
+| Search, EA down, no saved list | Same server, cache dir emptied | 502 EA_UNAVAILABLE | 502 | None |
+| Cached-results notice in UI | Search while EA is slow | Notice with icon + text "Live search did not respond. Showing saved station list from <date>." | PENDING (manual) | |
 | Overview with EA timeout | GET /api/locations/2/overview on that server | 200, `external.status` timeout | 200, `"status":"timeout"`, actions present | None |
 | Locations list with EA down | GET /api/locations on the bad-host server | 200 (no EA dependency) | 200 | None |
 | `curl_close` crash | Early Phase 3 run | EA calls work | DEVLOG Phase 3: every EA call returned 500 because `curl_close()` is deprecated in PHP 8.5 and the error handler turns warnings into exceptions | Removed `curl_close` |
@@ -154,8 +161,9 @@ Tests marked "this session" were run with curl against the local PHP server and 
 
 ## 5. Known limitations
 - No authentication: anyone with the URL can see and change all saved locations (the brief says not to build auth).
-- EA station search is case-sensitive upstream. The server capitalises a term only when it was typed all lowercase, so some multi-word or hyphenated names may not match.
-- EA can be slow (6+ seconds seen during testing). The API gives up at 6s and returns 504; the UI offers Retry. Caching only helps repeat requests within 5 minutes.
+- Station search tries EA live first and waits up to 6s; EA's search is often slower than that, so many searches take ~6s and then show results from the saved station list (marked in the UI). The saved list can be up to 24h old (older if EA is down when it expires), so a brand-new station may be missing from it. The saved list is only created the first time live search fails, so if EA is down before that, search shows an error.
+- EA can be slow (6+ seconds seen during testing). Station and reading calls give up at 6s and return 504; the UI offers Retry. Caching only helps repeat requests within 5 minutes.
+- Groundwater stations (unit mAOD) send readings in batches every few hours, so they often show "may be out of date" even when working normally.
 - Typical range (used for the High/Normal/Low chip) exists only for each station's "Stage" measure; other measures show "Reading only".
 - The trend label ("rising/falling/steady") uses my own thresholds, not an EA rule. It is not a forecast.
 - Home page makes one station request per saved location (fine for a small list, would need a batch endpoint to scale).

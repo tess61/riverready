@@ -33,7 +33,8 @@ final class StationController
 
         $r = $this->ea->searchStations($term, (int) $limit);
         $this->failIfUnavailable($r['status']);
-        Response::json(200, ['items' => $r['data'] ?? [], 'fetchedAt' => $r['fetchedAt']]);
+        // source: 'live' = EA answered now; 'cache' = EA did not respond, results come from our saved station list.
+        Response::json(200, ['items' => $r['data'] ?? [], 'fetchedAt' => $r['fetchedAt'], 'source' => $r['source'] ?? 'live']);
     }
 
     public function show(array $params): void

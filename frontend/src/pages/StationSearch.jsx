@@ -5,8 +5,8 @@ import { useApi } from '../hooks/useApi.js';
 import { useTitle } from '../hooks/useTitle.js';
 import EmptyScene from '../components/EmptyScene.jsx';
 import { Empty, ErrorNotice, Loading } from '../components/Feedback.jsx';
-import { MeasureList } from '../components/Reading.jsx';
-import { AddIcon, GaugeIcon, SearchIcon } from '../components/icons/index.jsx';
+import { fmtDate, MeasureList } from '../components/Reading.jsx';
+import { AddIcon, GaugeIcon, SearchIcon, WifiOffIcon } from '../components/icons/index.jsx';
 
 // Latest-reading preview for the selected station (one request, only after the user selects).
 function Preview({ reference }) {
@@ -58,7 +58,12 @@ export default function StationSearch() {
       {text.trim().length < 2 && <div className="search-idle"><EmptyScene /></div>}
       {loading && <Loading label="Searching…" />}
       {error && <ErrorNotice error={error} onRetry={reload} title="Search failed" />}
-      {data && items.length === 0 && <Empty title={`No stations found for “${term}”.`}>Try a different spelling or a nearby town.</Empty>}
+      {data?.source === 'cache' && (
+        <p className="meta" role="status">
+          <WifiOffIcon size={16} />Live search did not respond. Showing saved station list from {fmtDate(data.fetchedAt)}.
+        </p>
+      )}
+      {data && items.length === 0 &&<Empty title={`No stations found for “${term}”.`}>Try a different spelling or a nearby town.</Empty>}
       {items.length > 0 && (
         <ul className="results">
           {items.map((s) => (

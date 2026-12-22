@@ -7,6 +7,9 @@ namespace RiverReady\Services;
 // ['status' => ok|empty|not_found|unavailable|timeout, 'data' => ..., 'fetchedAt' => ISO time|null].
 final class EaClient
 {
+    private const INDEX_TTL     = 86400; // station list cached for 24h
+    private const INDEX_TIMEOUT = 10;    // the full list is ~5MB (usually ~2s); the user has already waited for live search
+
     private string $base;
     private int $connectTimeout;
     private int $timeout;
@@ -20,18 +23,49 @@ final class EaClient
         $this->cache          = new EaCache((string) ($cfg['cache_dir'] ?? sys_get_temp_dir() . '/riverready_cache'), (int) ($cfg['cache_ttl'] ?? 300));
     }
 
-    /** Station search. EA search is case-sensitive, so a lowercase term is title-cased ("colwick" -> "Colwick"). */
+    /**
+     * Live EA search first. Only if EA is slow or down do we search our cached station list,
+     * and the result says so with 'source' => 'cache' so the UI can tell the user.
+     */
     public function searchStations(string $term, int $limit): array
     {
-        if ($term === strtolower($term)) {
-            $term = ucwords($term);
+        // EA search is case-sensitive, so a lowercase term is title-cased ("colwick" -> "Colwick").
+        $liveTerm = $term === strtolower($term) ? ucwords($term) : $term;
+        $r = $this->fetch('/id/stations', ['search' => $liveTerm, '_limit' => $limit]);
+        if ($r['status'] === 'ok') {
+            $items = EaNormaliser::stationList($r['data']);
+            return ['status' => $items === [] ? 'empty' : 'ok', 'data' => $items, 'fetchedAt' => $r['fetchedAt'], 'source' => 'live'];
         }
-        $r = $this->fetch('/id/stations', ['search' => $term, '_limit' => $limit]);
-        if ($r['status'] !== 'ok') {
-            return $r;
+
+        $index = $this->stationIndex();
+        if ($index['status'] !== 'ok') {
+            return $r; // no cached list either: report the original live failure (timeout/unavailable)
         }
-        $items = EaNormaliser::stationList($r['data']);
-        return ['status' => $items === [] ? 'empty' : 'ok', 'data' => $items, 'fetchedAt' => $r['fetchedAt']];
+        $items = StationSearch::filter($index['data'], $term, $limit);
+        return ['status' => $items === [] ? 'empty' : 'ok', 'data' => $items, 'fetchedAt' => $index['fetchedAt'], 'source' => 'cache'];
+    }
+
+    /**
+     * Fallback for search: all ~5,500 EA stations, normalised, cached for a day (stations rarely change).
+     * The full list downloads in ~2s even when EA's ?search= takes 10-30s.
+     */
+    private function stationIndex(): array
+    {
+        $key = 'station-index-v1';
+        $hit = $this->cache->get($key, self::INDEX_TTL);
+        if ($hit !== null) {
+            return $this->result('ok', $hit['data'], $hit['fetchedAt']);
+        }
+        // Raw 5MB response is not cached; only our compact normalised list is.
+        $r = $this->fetch('/id/stations', ['_limit' => 10000], self::INDEX_TIMEOUT, false);
+        $stations = $r['status'] === 'ok' ? EaNormaliser::stationList($r['data']) : [];
+        if ($stations !== []) {
+            $this->cache->put($key, $stations);
+            return $this->result('ok', $stations, time());
+        }
+        // EA down: an out-of-date station list is still far better than no search at all.
+        $old = $this->cache->get($key, PHP_INT_MAX);
+        return $old !== null ? $this->result('ok', $old['data'], $old['fetchedAt']) : $r;
     }
 
     /** One station with its measures and latest readings (EA embeds latestReading in the station). */
@@ -65,12 +99,12 @@ final class EaClient
         return ['status' => $points === [] ? 'empty' : 'ok', 'data' => $points, 'fetchedAt' => $r['fetchedAt']];
     }
 
-    /** Cached GET + JSON decode. Only successful responses are cached. */
-    private function fetch(string $path, array $query = []): array
+    /** Cached GET + JSON decode. Only successful responses are cached (unless $useCache is false). */
+    private function fetch(string $path, array $query = [], ?int $timeout = null, bool $useCache = true): array
     {
         $url = $this->base . $path . ($query ? '?' . http_build_query($query) : '');
 
-        $hit = $this->cache->get($url);
+        $hit = $useCache ? $this->cache->get($url) : null;
         if ($hit !== null) {
             return $this->result('ok', $hit['data'], $hit['fetchedAt']);
         }
@@ -80,7 +114,7 @@ final class EaClient
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
-            CURLOPT_TIMEOUT        => $this->timeout,
+            CURLOPT_TIMEOUT        => $timeout ?? $this->timeout,
             CURLOPT_HTTPHEADER     => ['Accept: application/json'],
             CURLOPT_USERAGENT      => 'RiverReady-student-project',
         ]);
@@ -101,7 +135,9 @@ final class EaClient
             error_log("[riverready] EA bad response (HTTP $code) for $path");
             return $this->result('unavailable');
         }
-        $this->cache->put($url, $data);
+        if ($useCache) {
+            $this->cache->put($url, $data);
+        }
         return $this->result('ok', $data, time());
     }
 

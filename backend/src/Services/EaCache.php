@@ -15,11 +15,15 @@ final class EaCache
         $this->ttl = $ttl;
     }
 
-    /** @return array{data: mixed, fetchedAt: int}|null  null when missing, expired or unreadable */
-    public function get(string $url): ?array
+    /**
+     * @param int|null $ttl override the default lifetime (e.g. a day for the station list)
+     * @return array{data: mixed, fetchedAt: int}|null  null when missing, expired or unreadable
+     */
+    public function get(string $url, ?int $ttl = null): ?array
     {
         $file = $this->path($url);
-        if ($this->ttl <= 0 || !is_file($file) || time() - (int) @filemtime($file) > $this->ttl) {
+        $ttl ??= $this->ttl;
+        if ($ttl <= 0 || !is_file($file) || time() - (int) @filemtime($file) > $ttl) {
             return null;
         }
         $raw = @file_get_contents($file);
