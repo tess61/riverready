@@ -1,6 +1,6 @@
 import { InfoIcon } from './icons/index.jsx';
 
-// Always visible (fixed glass footer; glass applied by useLiquidGlassAll in Layout). Wording from CLAUDE.md section 7.
+// Always visible (fixed glass footer; glass applied by useLiquidGlassAll in Layout). Wording is fixed by the project brief (not official advice).
 export default function Disclaimer() {
   return (
     <footer className="disclaimer glass glass-surface" role="contentinfo">

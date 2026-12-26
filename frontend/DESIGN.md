@@ -46,6 +46,6 @@ Hover rules sit inside `@media (hover: hover)` and are mirrored on `:focus-visib
 - First paint: `index.html` holds a static shell (header space, h1, intro text) the same height as the real header, so the React swap causes no layout shift.
 
 ## Decisions against the award playbook (brief wins)
-- No GSAP, Lenis, WebGL or View Transitions router: CLAUDE.md forbids new dependencies, and React Router's `viewTransition` needs a data router. Everything is CSS.
+- No GSAP, Lenis, WebGL or View Transitions router: the project rules forbid new dependencies, and React Router's `viewTransition` needs a data router. Everything is CSS.
 - A missing URL still returns HTTP 200 locally. A real 404 status needs server routing on nuwebspace (deployment phase).
 - No `og:image` or canonical tag until the deployed URL is known: both need an absolute URL.

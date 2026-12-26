@@ -20,7 +20,7 @@ final class Response
         }
     }
 
-    /** Error shape from CLAUDE.md section 5. Never pass SQL, paths or config in $message. */
+    /** Error shape as documented in README section 3. Never pass SQL, paths or config in $message. */
     public static function error(
         int $status,
         string $code,
