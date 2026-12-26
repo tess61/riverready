@@ -1,0 +1,84 @@
+/* Controls: Edit/Delete pill (ManageButtons) and the themed confirm dialog (ConfirmDialog). Colours from tokens.css. */
+
+/* ---- Edit/Delete pill: one rounded control, each half a 44px tap target ---- */
+.seg {
+  display: inline-flex; gap: 3px; padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-1);
+}
+.seg-btn {
+  display: inline-flex; align-items: center; gap: .5rem;
+  min-height: var(--tap);
+  padding: 0 1rem 0 .3rem;
+  font: inherit; font-weight: 650; color: var(--text);
+  background: transparent; border: 0; border-radius: var(--r-pill);
+  text-decoration: none; cursor: pointer;
+  transition: background-color var(--t-med) var(--ease), color var(--t-med);
+}
+.seg-icon {
+  display: grid; place-items: center; flex: none;
+  width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  background: var(--water-soft); color: var(--primary);
+  transition: background-color var(--t-med), color var(--t-med), transform var(--t-med) var(--ease);
+}
+.seg-delete .seg-icon { background: var(--danger-bg); color: var(--danger); }
+
+/* Hover/focus: the half fills, its icon chip turns solid and moves (pencil tilts, bin lid shakes). */
+@media (hover: hover) {
+  .seg-edit:hover:not(:disabled) { background: var(--water-soft); color: var(--primary); }
+  .seg-delete:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger); }
+  .seg-edit:hover:not(:disabled) .seg-icon { background: var(--primary); color: var(--primary-text); transform: rotate(-14deg); }
+  .seg-delete:hover:not(:disabled) .seg-icon { background: var(--danger); color: var(--surface); animation: seg-shake .45s var(--ease); }
+}
+.seg-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.seg-edit:focus-visible { background: var(--water-soft); color: var(--primary); }
+.seg-delete:focus-visible { background: var(--danger-bg); color: var(--danger); }
+.seg-btn:active:not(:disabled) .seg-icon { transform: scale(.9); }
+.seg-btn:disabled { opacity: .55; cursor: not-allowed; }
+.seg-small { box-shadow: none; background: var(--surface-2); }
+.seg-small .seg-btn { font-size: var(--fs-sm); }
+
+@keyframes seg-shake {
+  25% { transform: rotate(-12deg); }
+  60% { transform: rotate(10deg); }
+}
+
+/* ---- Confirm dialog ---- */
+.confirm {
+  width: min(27rem, calc(100vw - 2rem));
+  padding: 0; margin: auto;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.confirm[open] { animation: confirm-in var(--t-med) var(--ease); }
+.confirm::backdrop { background: rgb(4 9 24 / .55); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.confirm-body {
+  display: grid; justify-items: start; gap: var(--sp-3);
+  padding: var(--sp-5);
+  /* Soft coral glow in the corner, behind the icon: signals "destructive" without a red slab. */
+  background: radial-gradient(110% 70% at 0 0, var(--danger-bg), transparent 62%);
+}
+.confirm-icon {
+  display: grid; place-items: center;
+  width: 3.25rem; height: 3.25rem; border-radius: 1rem;
+  color: var(--danger); background: var(--danger-bg);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.confirm h2 { margin: var(--sp-1) 0 0; font-family: var(--font-display); font-size: var(--fs-md); line-height: 1.25; }
+.confirm p { margin: 0; color: var(--muted); }
+.confirm p strong { color: var(--text); }
+.confirm-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); width: 100%; margin-top: var(--sp-2); }
+@media (max-width: 400px) { .confirm-buttons > .btn { flex: 1 1 100%; } }
+
+.btn-danger-solid { background-color: var(--danger); background-image: none; color: var(--surface); border-color: var(--danger); box-shadow: 0 3px 0 color-mix(in srgb, var(--danger) 55%, #000); }
+@media (hover: hover) {
+  .btn-danger-solid:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--danger) 55%, #000); }
+}
+.btn-danger-solid:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+
+@keyframes confirm-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }

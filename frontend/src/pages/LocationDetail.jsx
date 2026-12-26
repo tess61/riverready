@@ -6,7 +6,9 @@ import { useTitle } from '../hooks/useTitle.js';
 import { ErrorNotice, Loading } from '../components/Feedback.jsx';
 import ActionList from '../components/ActionList.jsx';
 import ReadingPanel from '../components/ReadingPanel.jsx';
-import { ArrowLeftIcon, DeleteIcon, EditIcon, PinIcon } from '../components/icons/index.jsx';
+import ManageButtons from '../components/ManageButtons.jsx';
+import { useConfirm } from '../components/ConfirmDialog.jsx';
+import { ArrowLeftIcon, PinIcon } from '../components/icons/index.jsx';
 
 // One call to /overview gives stored info + actions + live EA data.
 export default function LocationDetail() {
@@ -15,10 +17,16 @@ export default function LocationDetail() {
   const { data, loading, error, reload } = useApi((s) => api.getOverview(id, s), [id]);
   const [deleting, setDeleting] = useState(false);
   const [delError, setDelError] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   useTitle(data?.location?.name || 'Location');
 
   async function remove() {
-    if (!window.confirm(`Delete “${data.location.name}” and all its actions? This cannot be undone.`)) return;
+    const ok = await confirm({
+      title: 'Delete this location?',
+      message: <><strong>{data.location.name}</strong> and all its preparedness actions will be deleted. This cannot be undone.</>,
+      confirmLabel: 'Delete location',
+    });
+    if (!ok) return;
     setDeleting(true); setDelError(null);
     try { await api.deleteLocation(id); navigate('/', { replace: true }); }
     catch (e) { setDelError(e); setDeleting(false); }
@@ -36,12 +44,10 @@ export default function LocationDetail() {
           <h1>{l.name}</h1>
           {(l.river_name || l.town || l.station_label) && <p className="lede"><PinIcon size={18} />{[l.river_name, l.town || l.station_label].filter(Boolean).join(' at ')}</p>}
         </div>
-        <div className="actions">
-          <Link className="btn" to={`/locations/${l.id}/edit`}><EditIcon size={18} />Edit</Link>
-          <button type="button" className="btn btn-danger" onClick={remove} disabled={deleting}><DeleteIcon size={18} />{deleting ? 'Deleting…' : 'Delete'}</button>
-        </div>
+        <ManageButtons label={`Manage ${l.name}`} editTo={`/locations/${l.id}/edit`} onDelete={remove} deleting={deleting} />
       </div>
       {delError && <ErrorNotice error={delError} title="Could not delete" />}
+      {confirmDialog}
 
       <div className="detail-grid">
         <ReadingPanel external={external} onRetry={reload} />

@@ -1,5 +1,6 @@
 import { CATEGORIES, PRIORITIES } from '../constants/actionTemplates.js';
-import { ArrowUpBoldIcon, CheckIcon, ClockIcon, DeleteIcon, EditIcon, WarningIcon } from './icons/index.jsx';
+import ManageButtons from './ManageButtons.jsx';
+import { ArrowUpBoldIcon, CheckIcon, ClockIcon, WarningIcon } from './icons/index.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD, same format as due_date
 
@@ -24,8 +25,7 @@ export default function ActionItem({ action: a, busy, onToggle, onEdit, onDelete
         {!!a.is_done && <span className="tag tag-done"><CheckIcon size={14} />Done</span>}
       </p>
       <div className="action-buttons">
-        <button type="button" className="btn btn-small btn-ghost" onClick={onEdit} disabled={busy}><EditIcon size={18} />Edit</button>
-        <button type="button" className="btn btn-small btn-ghost btn-danger" onClick={onDelete} disabled={busy}><DeleteIcon size={18} />Delete</button>
+        <ManageButtons small label={`Manage action: ${a.title}`} onEdit={onEdit} onDelete={onDelete} busy={busy} />
       </div>
     </li>
   );

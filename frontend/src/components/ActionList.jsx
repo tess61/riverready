@@ -5,6 +5,7 @@ import { ErrorNotice, Empty, Success } from './Feedback.jsx';
 import ActionForm from './ActionForm.jsx';
 import ActionItem from './ActionItem.jsx';
 import ProgressBar from './ProgressBar.jsx';
+import { useConfirm } from './ConfirmDialog.jsx';
 import { AddIcon, ChecklistIcon, SparkIcon } from './icons/index.jsx';
 
 // Checklist for one location: progress, category filter, add/edit/delete, done toggle, starter list.
@@ -17,7 +18,10 @@ export default function ActionList({ locationId, initial }) {
   const shown = filter === 'all' ? actions : actions.filter((a) => a.category === filter);
   const used = Object.keys(CATEGORIES).filter((c) => actions.some((a) => a.category === c));
 
-  const confirmRemove = (a) => { if (window.confirm(`Delete the action “${a.title}”?`)) remove(a); };
+  const [confirm, confirmDialog] = useConfirm();
+  const confirmRemove = async (a) => {
+    if (await confirm({ title: 'Delete this action?', message: <><strong>{a.title}</strong> will be removed from this checklist.</>, confirmLabel: 'Delete action' })) remove(a);
+  };
   const submit = async (data) => { await save(data, form === 'new' ? null : form.id); setForm(null); };
 
   return (
@@ -60,6 +64,7 @@ export default function ActionList({ locationId, initial }) {
           </div>
         )}
       <p className="muted small panel-foot">Suggested actions are generic ideas only. They are not official advice.</p>
+      {confirmDialog}
     </section>
   );
 }

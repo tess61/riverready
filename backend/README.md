@@ -126,7 +126,7 @@ Tests marked "this session" were run with curl against the local PHP server and 
 | Wrong content type | POST with `text/plain` | 415 | 415 | None |
 | Delete valid / unknown | DELETE /api/actions/11, then /999999 | 204 / 404 | 204 / 404 | None |
 | Wrong method | GET /api/actions/1 | 405 + Allow | 405, `Allow: PUT, DELETE` | None |
-| Cascade delete | Delete a location that has actions | Actions removed | Not re-run this session (DB constraint `ON DELETE CASCADE`) | PENDING (manual) |
+| Cascade delete | Live site, 2026-12-26: POST location + 2 actions, DELETE the location, then GET its actions and PUT one action | 204, then actions gone | 204; GET location 404; GET its actions 404; PUT /actions/11 404 "Action not found" (removed by `ON DELETE CASCADE`) | None |
 
 ### 4.4 System routes (this session)
 | What tested | Input/action | Expected | Actual | Fix made |
@@ -190,5 +190,5 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - Offline: only the app shell loads; saved data and readings are not cached (API responses are deliberately network-only).
 - `schema.sql` drops tables on import (demo convenience).
 - Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
-- Some test rows above are still PENDING (manual): UI walkthroughs, phone layout and PWA install on a phone, cascade delete.
+- Some test rows above are still PENDING (manual): UI walkthroughs, phone layout and PWA install on a phone.
 - Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.
