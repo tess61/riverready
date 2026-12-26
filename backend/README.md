@@ -85,6 +85,7 @@ Tests marked "this session" were run with curl against the local PHP server and 
 | Offline reload | Go offline, reload | App shell with "Could not reach server" + Retry | DEVLOG 6a: as expected | None |
 | Lighthouse | Desktop run | Good scores | DEVLOG 6a: Accessibility 100, Best Practices 100, SEO 82 (fixed with meta description + robots.txt); Performance 69 skewed by extensions, to re-run | Meta description added |
 | Lighthouse (deployed) | Chrome DevTools Lighthouse on https://w24025571.nuwebspace.co.uk/riverready/ (2026-12-26) | Good scores | Performance 57, Accessibility 100, Best Practices 100, SEO 100. TBT 0 ms, CLS 0.002; FCP 3.4 s, LCP 5.1 s, Speed Index 16.3 s, mainly "Document request latency" (server response) and HTTP/1.1 on nuwebspace, outside the app's control | None (see Known limitations) |
+| Cache headers on deployed site | `curl -D -` on /, /assets/*.js, /assets/*.css, /sw.js, icons (2026-12-26) | `Cache-Control` as set in `.htaccess` | No `Cache-Control` sent: `ls /etc/apache2/mods-enabled` shows no `headers`/`expires` module, so `<IfModule mod_headers.c>` is skipped. `ETag` + `Last-Modified` present | None possible (server config); rules kept for servers that have the module. Known limitation |
 
 ### 4.2 Locations endpoints (this session)
 | What tested | Input/action | Expected | Actual | Fix made |
@@ -191,6 +192,7 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - Offline: only the app shell loads; saved data and readings are not cached (API responses are deliberately network-only).
 - `schema.sql` drops tables on import (demo convenience).
 - Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
-- Lighthouse Performance on the deployed site is limited by nuwebspace itself (slow first response, HTTP/1.1, no long cache headers on static files); the app's own blocking time and layout shift are near zero.
+- Lighthouse Performance on the deployed site is limited by nuwebspace itself (slow first response, HTTP/1.1); the app's own blocking time and layout shift are near zero.
+- Browser cache lifetimes: `frontend/public/.htaccess` sets `Cache-Control` (1 year for hashed JS/CSS, `no-cache` for the page and service worker), but nuwebspace has neither `mod_headers` nor `mod_expires` enabled (checked in `/etc/apache2/mods-enabled`), so the rules are skipped there. Files still have `ETag`/`Last-Modified`, so browsers revalidate cheaply (304), and the service worker precaches the app shell after the first visit.
 - One test row is still PENDING (manual): the cached-results search notice.
 - Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.
