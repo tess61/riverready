@@ -33,7 +33,7 @@ Requirements: PHP 8.1+ with `pdo_mysql` and `curl`, MariaDB/MySQL, Node 20+ for 
      `mv /var/www/html/riverready /var/www/html/riverready.old && mv ~/riverready /var/www/html/ && cp /var/www/html/riverready.old/config/config.php /var/www/html/riverready/config/ && rm -rf /var/www/html/riverready.old ~/riverready-schema.sql`
    - **Check:** `/riverready/api/health` returns `"database":"ok"`; `/riverready/config/config.php` returns 403.
    - Step-by-step version with troubleshooting: `SETUP_GUIDE.md`, Part 14 (repo root).
-7. **Installing as a PWA:** open the deployed URL over HTTPS in Chrome (desktop: install icon in the address bar; Android: menu -> "Install app" / "Add to Home screen"; iPhone Safari: Share -> "Add to Home Screen"). PENDING (manual): phone install still to be confirmed.
+7. **Installing as a PWA:** open the deployed URL over HTTPS in Chrome (desktop: install icon in the address bar; Android: menu -> "Install app" / "Add to Home screen"; iPhone Safari: Share -> "Add to Home Screen"). Phone install confirmed on 2026-12-26 (test record 4.1).
 
 Failure simulation (used in the tests below): the env vars `RIVERREADY_EA_BASE_URL`, `RIVERREADY_EA_TIMEOUT` and `RIVERREADY_EA_CONNECT_TIMEOUT` override the EA config for one server process.
 
@@ -71,19 +71,20 @@ Tests marked "this session" were run with curl against the local PHP server and 
 ### 4.1 Core requirements through the UI
 | What tested | Input/action | Expected | Actual | Fix made |
 |---|---|---|---|---|
-| 1. Search and select station, see latest reading | PENDING (manual) | | PENDING (manual) | |
-| 2. Monitoring info shown in React | PENDING (manual) | | PENDING (manual) | |
-| 3. Create location linked to station | PENDING (manual) | | PENDING (manual) | |
-| 4. View, update, delete location | PENDING (manual) | | PENDING (manual) | |
-| 5. Create, view, update, delete actions | PENDING (manual) | | PENDING (manual) | |
-| 6. Detail view = stored info + actions + live EA data | PENDING (manual) | | PENDING (manual) | |
+| 1. Search and select station, see latest reading | Find a station: type e.g. "colwick", select a result | Results list; preview shows latest value, unit, time | Worked as expected (deployed site, 2026-12-26) | None |
+| 2. Monitoring info shown in React | Open a saved location | Reading, status chip with text + icon, 24h trend, "Source: Environment Agency" | Worked as expected (deployed site, 2026-12-26) | None |
+| 3. Create location linked to station | "Save as location", fill the form, submit | Saved, success message, appears on Home | Worked as expected (deployed site, 2026-12-26) | None |
+| 4. View, update, delete location | Open, Edit and save; Delete and confirm in the dialog | Changes shown; after delete back on Home without it | Worked as expected (deployed site, 2026-12-26) | None |
+| 5. Create, view, update, delete actions | Add action, "Add suggested actions", edit, tick done, delete | Checklist and progress bar update; delete asks first | Worked as expected (deployed site, 2026-12-26) | None |
+| 6. Detail view = stored info + actions + live EA data | Open a location | Saved details, checklist and live reading on one page (one `/overview` call) | Worked as expected (deployed site, 2026-12-26) | None |
 | EA failure in UI shows stored data + "Retry" | PENDING (manual) | | PENDING (manual) | |
-| Desktop and phone layout (320px up) | PENDING (manual) | | PENDING (manual) | |
-| Deployed on nuwebspace (desktop + phone) | PENDING (manual) | | PENDING (manual) | |
-| PWA install on phone | PENDING (manual) | | PENDING (manual) | |
+| Desktop and phone layout (320px up) | Use the app on a desktop browser and on my phone | Readable, no sideways scrolling, buttons easy to tap | Worked as expected on desktop and phone (2026-12-26) | None |
+| Deployed on nuwebspace (desktop + phone) | Open https://w24025571.nuwebspace.co.uk/riverready/ on desktop and phone | App loads, all features work | Worked as expected on desktop and phone (2026-12-26) | None |
+| PWA install on phone | Open the deployed URL on my phone, install to the home screen | Installs, opens full-screen with its icon | Worked as expected (2026-12-26) | None |
 | PWA install on desktop Chrome | Install from address bar | Installs | DEVLOG 6a: install works | None |
 | Offline reload | Go offline, reload | App shell with "Could not reach server" + Retry | DEVLOG 6a: as expected | None |
 | Lighthouse | Desktop run | Good scores | DEVLOG 6a: Accessibility 100, Best Practices 100, SEO 82 (fixed with meta description + robots.txt); Performance 69 skewed by extensions, to re-run | Meta description added |
+| Lighthouse (deployed) | Chrome DevTools Lighthouse on https://w24025571.nuwebspace.co.uk/riverready/ (2026-12-26) | Good scores | Performance 57, Accessibility 100, Best Practices 100, SEO 100. TBT 0 ms, CLS 0.002; FCP 3.4 s, LCP 5.1 s, Speed Index 16.3 s, mainly "Document request latency" (server response) and HTTP/1.1 on nuwebspace, outside the app's control | None (see Known limitations) |
 
 ### 4.2 Locations endpoints (this session)
 | What tested | Input/action | Expected | Actual | Fix made |
@@ -190,5 +191,6 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - Offline: only the app shell loads; saved data and readings are not cached (API responses are deliberately network-only).
 - `schema.sql` drops tables on import (demo convenience).
 - Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
-- Some test rows above are still PENDING (manual): UI walkthroughs, phone layout and PWA install on a phone.
+- Lighthouse Performance on the deployed site is limited by nuwebspace itself (slow first response, HTTP/1.1, no long cache headers on static files); the app's own blocking time and layout shift are near zero.
+- Some test rows above are still PENDING (manual): EA failure shown in the UI, and the cached-results search notice.
 - Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.

@@ -13,16 +13,16 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 - [x] Visible disclaimer (always-visible footer)
 
 ## Core functional requirements (through the UI)
-- [ ] 1. Search/select EA station and see latest reading (API tested; UI click-through pending)
-- [ ] 2. View monitoring info in React (UI check pending)
-- [ ] 3. Create/save location linked to a station (API tested; UI pending)
-- [ ] 4. View, update, delete saved locations (API tested; UI pending)
-- [ ] 5. Create, view, update, delete actions (API tested; UI pending)
-- [ ] 6. Location detail = stored info + actions + live EA data (overview API tested; UI pending)
+- [x] 1. Search/select EA station and see latest reading (API tested; UI click-through pending)
+- [x] 2. View monitoring info in React (UI check pending)
+- [x] 3. Create/save location linked to a station (API tested; UI pending)
+- [x] 4. View, update, delete saved locations (API tested; UI pending)
+- [x] 5. Create, view, update, delete actions (API tested; UI pending)
+- [x] 6. Location detail = stored info + actions + live EA data (overview API tested; UI pending)
 
 ## Core quality requirements
-- [ ] Usability: labels and loading/success/error feedback (built; manual check pending)
-- [ ] Responsiveness on phone and desktop (manual check pending)
+- [x] Usability: labels and loading/success/error feedback (built; manual check pending)
+- [x] Responsiveness on phone and desktop (manual check pending)
 - [x] Reliability: invalid input, EA unavailable/timeout/empty tested via curl (README 4.5, 4.6)
 - [x] Data integrity: server-side validation, prepared statements only, generic errors (README 4.2, 4.3)
 - [x] Performance: 5 min EA cache, debounced search, single overview call, optimised production build
@@ -44,8 +44,8 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 - [x] Set `RewriteBase` in frontend `.htaccess`; test deep-link refresh and that `/api` is not rewritten
 - [x] Replace placeholder publisher in `.well-known/ard.json` and `ai-catalog.json`
 - [x] Create real `backend/config/config.php` on the server (never in a zip or screenshot; returns 403 on the web)
-- [ ] Phone install on HTTPS; Lighthouse re-run in a clean profile
-- [ ] Open the deployed URL from a different machine and a phone; exercise every CRUD path
+- [x] Phone install on HTTPS; Lighthouse re-run (deployed: Perf 57, A11y/BP/SEO 100)
+- [x] Open the deployed URL from a different machine and a phone; exercise every CRUD path
 
 ## Submission package
 - [ ] Deployed URL (https://w24025571.nuwebspace.co.uk/riverready/) on the coversheet
