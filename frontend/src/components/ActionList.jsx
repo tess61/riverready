@@ -15,8 +15,11 @@ export default function ActionList({ locationId, initial }) {
   const [form, setForm] = useState(null); // null = closed, 'new', or the action being edited
 
   const done = actions.filter((a) => a.is_done).length;
-  const shown = filter === 'all' ? actions : actions.filter((a) => a.category === filter);
   const used = Object.keys(CATEGORIES).filter((c) => actions.some((a) => a.category === c));
+  // If the chosen category no longer has actions (deleted or recategorised), or the filter buttons are
+  // hidden (one category left), fall back to "all" so the list never gets stuck empty.
+  const active = filter !== 'all' && used.length > 1 && used.includes(filter) ? filter : 'all';
+  const shown = active === 'all' ? actions : actions.filter((a) => a.category === active);
 
   const [confirm, confirmDialog] = useConfirm();
   const confirmRemove = async (a) => {
@@ -34,7 +37,7 @@ export default function ActionList({ locationId, initial }) {
       {used.length > 1 && (
         <div className="filters" role="group" aria-label="Filter by category">
           {['all', ...used].map((c) => (
-            <button key={c} type="button" className="filter" aria-pressed={filter === c} onClick={() => setFilter(c)}>
+            <button key={c} type="button" className="filter" aria-pressed={active === c} onClick={() => setFilter(c)}>
               {c === 'all' ? `All (${actions.length})` : `${CATEGORIES[c]} (${actions.filter((a) => a.category === c).length})`}
             </button>
           ))}

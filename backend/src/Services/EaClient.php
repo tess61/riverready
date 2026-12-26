@@ -60,7 +60,7 @@ final class EaClient
         $r = $this->fetch('/id/stations', ['_limit' => 10000], self::INDEX_TIMEOUT, false);
         $stations = $r['status'] === 'ok' ? EaNormaliser::stationList($r['data']) : [];
         if ($stations !== []) {
-            $this->cache->put($key, $stations);
+            $this->cache->put($key, $stations, self::INDEX_TTL);
             return $this->result('ok', $stations, time());
         }
         // EA down: an out-of-date station list is still far better than no search at all.

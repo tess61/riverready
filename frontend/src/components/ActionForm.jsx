@@ -26,13 +26,15 @@ export default function ActionForm({ initial, onSubmit, onCancel }) {
     }
   }
 
+  // Same pattern as Field: the error text is linked to its control (aria-describedby) so screen readers read it.
   const select = (name, label, options) => (
     <div className={`field${errors[name] ? ' has-error' : ''}`}>
       <label htmlFor={`${uid}-${name}`}>{label}</label>
-      <select id={`${uid}-${name}`} value={v[name]} onChange={(e) => set(name, e.target.value)} aria-invalid={errors[name] ? 'true' : undefined}>
+      <select id={`${uid}-${name}`} value={v[name]} onChange={(e) => set(name, e.target.value)}
+        aria-invalid={errors[name] ? 'true' : undefined} aria-describedby={errors[name] ? `${uid}-${name}-err` : undefined}>
         {Object.entries(options).map(([k, text]) => <option key={k} value={k}>{text}</option>)}
       </select>
-      {errors[name] && <p className="field-error">{errors[name]}</p>}
+      {errors[name] && <p id={`${uid}-${name}-err`} className="field-error">{errors[name]}</p>}
     </div>
   );
 

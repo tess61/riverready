@@ -31,10 +31,15 @@ final class EaCache
         return is_array($entry) && isset($entry['fetchedAt']) && array_key_exists('data', $entry) ? $entry : null;
     }
 
-    /** Best effort: if the directory is not writable the app simply works without a cache. */
-    public function put(string $url, $data): void
+    /**
+     * Best effort: if the directory is not writable the app simply works without a cache.
+     * @param int|null $ttl same override as get(), so an entry with its own lifetime (the 24h station list)
+     *                      is still saved when the default cache_ttl is 0 (caching of normal responses off).
+     */
+    public function put(string $url, $data, ?int $ttl = null): void
     {
-        if ($this->ttl <= 0 || (!is_dir($this->dir) && !@mkdir($this->dir, 0775, true) && !is_dir($this->dir))) {
+        $ttl ??= $this->ttl;
+        if ($ttl <= 0 || (!is_dir($this->dir) && !@mkdir($this->dir, 0775, true) && !is_dir($this->dir))) {
             return;
         }
         $tmp = $this->path($url) . '.' . bin2hex(random_bytes(4)) . '.tmp';
