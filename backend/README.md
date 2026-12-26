@@ -77,7 +77,7 @@ Tests marked "this session" were run with curl against the local PHP server and 
 | 4. View, update, delete location | Open, Edit and save; Delete and confirm in the dialog | Changes shown; after delete back on Home without it | Worked as expected (deployed site, 2026-12-26) | None |
 | 5. Create, view, update, delete actions | Add action, "Add suggested actions", edit, tick done, delete | Checklist and progress bar update; delete asks first | Worked as expected (deployed site, 2026-12-26) | None |
 | 6. Detail view = stored info + actions + live EA data | Open a location | Saved details, checklist and live reading on one page (one `/overview` call) | Worked as expected (deployed site, 2026-12-26) | None |
-| EA failure in UI shows stored data + "Retry" | PENDING (manual) | | PENDING (manual) | |
+| EA failure in UI shows stored data + "Retry" | Local backend started with `RIVERREADY_EA_BASE_URL=https://nonexistent.invalid`; open Home and a location | Cards and detail still show saved data and the checklist; reading panel says "Live data unavailable" with Retry | Worked as expected (2026-12-26) | None |
 | Desktop and phone layout (320px up) | Use the app on a desktop browser and on my phone | Readable, no sideways scrolling, buttons easy to tap | Worked as expected on desktop and phone (2026-12-26) | None |
 | Deployed on nuwebspace (desktop + phone) | Open https://w24025571.nuwebspace.co.uk/riverready/ on desktop and phone | App loads, all features work | Worked as expected on desktop and phone (2026-12-26) | None |
 | PWA install on phone | Open the deployed URL on my phone, install to the home screen | Installs, opens full-screen with its icon | Worked as expected (2026-12-26) | None |
@@ -192,5 +192,5 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - `schema.sql` drops tables on import (demo convenience).
 - Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
 - Lighthouse Performance on the deployed site is limited by nuwebspace itself (slow first response, HTTP/1.1, no long cache headers on static files); the app's own blocking time and layout shift are near zero.
-- Some test rows above are still PENDING (manual): EA failure shown in the UI, and the cached-results search notice.
+- One test row is still PENDING (manual): the cached-results search notice.
 - Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.

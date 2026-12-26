@@ -31,7 +31,7 @@ Status key: [x] done and verified locally, [ ] pending. Local state as of 2026-1
 ## Testing and documentation
 - [x] Every endpoint tested with valid, invalid, incomplete requests (README 4.2-4.5)
 - [x] EA unavailable / timeout / empty cases recorded
-- [ ] UI, phone, PWA-on-phone and nuwebspace rows in README 4.1 filled in
+- [x] UI, phone, PWA-on-phone and nuwebspace rows in README 4.1 filled in
 - [x] Cascade delete (location with actions) re-run and recorded (live site, 2026-12-26)
 - [x] README sections: overview, setup, API table, testing, known limitations
 - [x] README deployed URL filled in; deployment steps written (README §2 + SETUP_GUIDE Part 14)
