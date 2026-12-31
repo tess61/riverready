@@ -11,15 +11,17 @@ RiverReady lets a user search Environment Agency (EA) monitoring stations, save 
 ## 2. Setup
 Requirements: PHP 8.1+ with `pdo_mysql` and `curl`, MariaDB/MySQL, Node 20+ for the frontend (built here with Node 24; Vite 8 needs a recent Node).
 
+Paths: this README sits at the top of the backend zip, so `config/`, `database/`, `public/` and `src/` are next to it. `frontend/` is the folder in the frontend zip. Where `backend/` appears below, it means the folder holding this README.
+
 1. **Database:** create a database and user, then import the schema (it includes demo seed rows):
    `mysql -u <user> -p <database> < database/schema.sql`
    Warning: `schema.sql` starts with `DROP TABLE IF EXISTS`; do not re-import on a database holding data you want to keep.
 2. **Config:** copy `config/config.sample.php` to `config/config.php` and fill in the DB host, name, user and password. `config.php` is gitignored and never shown in errors. The `ea` block holds the EA base URL, timeouts (3s connect, 6s total), cache TTL (300s) and cache directory (must be writable; defaults to the system temp dir).
-3. **Run the API locally** (from the repo root):
-   `php -S localhost:8000 -t backend/public backend/public/index.php`
+3. **Run the API locally** (from the folder holding this README):
+   `php -S localhost:8000 -t public public/index.php`
    Check: `curl localhost:8000/api/health` returns `{"status":"ok",...}`.
 4. **Run the frontend locally:** `cd frontend && npm install && npm run dev` (Vite proxies `/api` to `localhost:8000`).
-5. **Production build:** copy `frontend/.env.production.example` to `.env.production` and set `VITE_BASE=/riverready/` and `VITE_API_BASE=/riverready/api` (the `RewriteBase` in `frontend/public/.htaccess` must match `VITE_BASE`). `deploy/package.sh` (in the repo, not in the backend zip) builds the frontend and packs everything into `deploy/out/riverready-deploy.tgz`.
+5. **Production build:** copy `frontend/.env.production.example` to `.env.production` and set `VITE_BASE=/riverready/` and `VITE_API_BASE=/riverready/api` (the `RewriteBase` in `frontend/public/.htaccess` must match `VITE_BASE`). `deploy/package.sh` (a helper script, not included in the submitted zips) builds the frontend and packs everything into `deploy/out/riverready-deploy.tgz`.
 6. **Deployment to nuwebspace** (PHP 8.1, Apache, `.htaccess` honoured; web root `/var/www/html`). Everything is served from one folder, so frontend and API share one origin (no CORS):
    ```
    /var/www/html/riverready/          frontend build (+ .htaccess: unknown paths -> index.html, /api excluded)
@@ -27,12 +29,11 @@ Requirements: PHP 8.1+ with `pdo_mysql` and `curl`, MariaDB/MySQL, Node 20+ for 
    /var/www/html/riverready/src/      backend/src     (.htaccess: Require all denied)
    /var/www/html/riverready/config/   config.php      (.htaccess: Require all denied)
    ```
-   - **Upload:** the nuwebspace SSH gateway allows interactive logins only. scp, `scp -O` and SFTP/FileZilla fail ("Requesting SFTP subsystem" -> could not connect). `deploy/upload_via_ssh.py` opens a normal SSH session where you type the passwords yourself. It then sends the package as base64 text into `base64 -d`, checks the SHA-256 on both ends and unpacks it into `~`.
+   - **Upload:** the nuwebspace SSH gateway allows interactive logins only. scp, `scp -O` and SFTP/FileZilla fail ("Requesting SFTP subsystem" -> could not connect). The helper script `deploy/upload_via_ssh.py` (also not in the zips) opens a normal SSH session where you type the passwords yourself. It then sends the package as base64 text into `base64 -d`, checks the SHA-256 on both ends and unpacks it into `~`.
    - **First install** (on the server): `mv ~/riverready /var/www/html/`; copy `config/config.sample.php` to `config/config.php` and set DB host `nuwebspace_db` (not localhost), name and user `w24025571`, and the password; then `mysql -h nuwebspace_db -u w24025571 -p w24025571 < ~/riverready-schema.sql`. The database is shared with other modules; the schema only drops/creates `locations` and `actions` (checked with `SHOW TABLES` first: no clash).
    - **Redeploy** (keeps the server's `config.php` and data; do not re-import the schema):
      `mv /var/www/html/riverready /var/www/html/riverready.old && mv ~/riverready /var/www/html/ && cp /var/www/html/riverready.old/config/config.php /var/www/html/riverready/config/ && rm -rf /var/www/html/riverready.old ~/riverready-schema.sql`
    - **Check:** `/riverready/api/health` returns `"database":"ok"`; `/riverready/config/config.php` returns 403.
-   - Step-by-step version with troubleshooting: `SETUP_GUIDE.md`, Part 14 (repo root).
 7. **Installing as a PWA:** open the deployed URL over HTTPS in Chrome (desktop: install icon in the address bar; Android: menu -> "Install app" / "Add to Home screen"; iPhone Safari: Share -> "Add to Home Screen"). Phone install confirmed on 2026-12-26 (test record 4.1).
 
 Failure simulation (used in the tests below): the env vars `RIVERREADY_EA_BASE_URL`, `RIVERREADY_EA_TIMEOUT` and `RIVERREADY_EA_CONNECT_TIMEOUT` override the EA config for one server process.
@@ -66,7 +67,7 @@ Wrong method on a known path returns 405 with an `Allow` header; unknown path re
 - `/id/measures/{id}/readings?since={now-hours}&_sorted&_limit=100` trend data
 
 ## 4. Testing
-Tests marked "this session" were run with curl against the local PHP server and local MariaDB on 2026-11-04. Rows tagged "DEVLOG" come from earlier phases' recorded results. Rows marked PENDING (manual) are for me to fill in. The "Fix made" column is "None" where no bug was found.
+Tests marked "this session" were run with curl against the local PHP server and local MariaDB on 2026-11-04. Rows tagged "DEVLOG" are results recorded earlier in my development log (not included in the zips). The "Fix made" column is "None" where no bug was found.
 
 ### 4.1 Core requirements through the UI
 | What tested | Input/action | Expected | Actual | Fix made |
@@ -168,7 +169,7 @@ Tests marked "this session" were run with curl against the local PHP server and 
 | Search, EA timeout with saved list | Server with `RIVERREADY_EA_TIMEOUT=1`: search=leeds, dickley | 200 `source: cache` | 200 `source: cache` in ~1.0s, correct stations | None |
 | Search, EA down with saved list | Server with bad base URL: search=colwick | 200 `source: cache` | 200 `source: cache`, station Colwick | None |
 | Search, EA down, no saved list | Same server, cache dir emptied | 502 EA_UNAVAILABLE | 502 | None |
-| Cached-results notice in UI | Search while EA is slow | Notice with icon + text "Live search did not respond. Showing saved station list from <date>." | PENDING (manual) | |
+| Cached-results notice in UI | Search while EA is slow | Notice with icon + text "Live search did not respond. Showing saved station list from <date>." | Shown with icon and text on the deployed site for "leeds", "york" and "bedford" after about 7-9 s, with matching stations listed (scripted headless Chromium, 2026-12-31) | None |
 | Overview with EA timeout | GET /api/locations/2/overview on that server | 200, `external.status` timeout | 200, `"status":"timeout"`, actions present | None |
 | Locations list with EA down | GET /api/locations on the bad-host server | 200 (no EA dependency) | 200 | None |
 | `curl_close` crash | Early Phase 3 run | EA calls work | DEVLOG Phase 3: every EA call returned 500 because `curl_close()` is deprecated in PHP 8.5 and the error handler turns warnings into exceptions | Removed `curl_close` |
@@ -194,5 +195,4 @@ Tests marked "this session" were run with curl against the local PHP server and 
 - Developed on PHP 8.5; deployed on nuwebspace PHP 8.1.2 (code avoids 8.2+ only features).
 - Lighthouse Performance on the deployed site is limited by nuwebspace itself (slow first response, HTTP/1.1); the app's own blocking time and layout shift are near zero.
 - Browser cache lifetimes: `frontend/public/.htaccess` sets `Cache-Control` (1 year for hashed JS/CSS, `no-cache` for the page and service worker), but nuwebspace has neither `mod_headers` nor `mod_expires` enabled (checked in `/etc/apache2/mods-enabled`), so the rules are skipped there. Files still have `ETag`/`Last-Modified`, so browsers revalidate cheaply (304), and the service worker precaches the app shell after the first visit.
-- One test row is still PENDING (manual): the cached-results search notice.
 - Deploying needs `deploy/upload_via_ssh.py` because the nuwebspace gateway blocks scp/SFTP; a redeploy briefly takes the site offline while folders are swapped.
